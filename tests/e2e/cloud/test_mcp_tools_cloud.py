@@ -30,6 +30,27 @@ async def call_tool(
     return await client.call_tool(tool_name, arguments)
 
 
+def _comment_visibility_role(jira_fetcher: JiraFetcher, project_key: str) -> str:
+    """Return a project role the current user belongs to.
+
+    Role names differ between Cloud sites (for example ``Administrators`` on
+    a new Free site and ``Administrator`` on older ones), so the role used for
+    comment visibility is discovered instead of hardcoded.
+    """
+    roles = jira_fetcher.jira.get(
+        f"rest/api/3/project/{project_key}/roledetails",
+        params={"currentMember": "true", "excludeConnectAddons": "true"},
+    )
+    names = [
+        role["name"]
+        for role in roles or []
+        if isinstance(role, dict) and role.get("name")
+    ]
+    if not names:
+        pytest.skip(f"Current user has no project role in {project_key}")
+    return "Administrators" if "Administrators" in names else names[0]
+
+
 @pytest.fixture
 def cloud_env(cloud_instance: CloudInstanceInfo) -> dict[str, str]:
     """Environment variables for configuring MCP server against Cloud."""
@@ -57,6 +78,22 @@ async def mcp_client(cloud_env: dict[str, str]) -> Any:
 
 class TestMCPJiraTools:
     """MCP Jira tool tests against Cloud."""
+
+    @pytest.mark.anyio
+    async def test_jira_get_current_user_profile(
+        self,
+        mcp_client: Client,
+    ) -> None:
+        result = await call_tool(
+            mcp_client,
+            "jira_get_user_profile",
+            {"user_identifier": "me"},
+        )
+        assert not result.is_error
+        assert result.content and isinstance(result.content[0], TextContent)
+        data = json.loads(result.content[0].text)
+        assert data["success"] is True
+        assert data["user"]["account_id"] or data["user"]["display_name"]
 
     @pytest.mark.anyio
     async def test_jira_get_issue(
@@ -182,6 +219,93 @@ class TestMCPJiraTools:
         )
 
     @pytest.mark.anyio
+    async def test_jira_update_orchestration_round_trip(
+        self,
+        mcp_client: Client,
+        cloud_instance: CloudInstanceInfo,
+        jira_fetcher: JiraFetcher,
+    ) -> None:
+        """Update fields, transition, comment, and worklog in one call."""
+        uid = uuid.uuid4().hex[:8]
+        visibility_role = _comment_visibility_role(
+            jira_fetcher, cloud_instance.project_key
+        )
+        create_result = await call_tool(
+            mcp_client,
+            "jira_create_issue",
+            {
+                "project_key": cloud_instance.project_key,
+                "summary": f"Cloud MCP Orchestration Test {uid}",
+                "description": "Created for update orchestration testing.",
+                "issue_type": "Task",
+            },
+        )
+        assert not create_result.is_error
+        assert create_result.content and isinstance(
+            create_result.content[0], TextContent
+        )
+        issue_key = json.loads(create_result.content[0].text)["issue"]["key"]
+
+        try:
+            transitions_result = await call_tool(
+                mcp_client,
+                "jira_get_transitions",
+                {"issue_key": issue_key},
+            )
+            assert not transitions_result.is_error
+            transitions = json.loads(transitions_result.content[0].text)
+            assert transitions
+            target = transitions[1] if len(transitions) > 1 else transitions[0]
+
+            update_result = await call_tool(
+                mcp_client,
+                "jira_update_issue",
+                {
+                    "issue_key": issue_key,
+                    "fields": json.dumps({"summary": f"Updated {uid}"}),
+                    "transition": target["name"],
+                    "comment": f"Cloud orchestration comment {uid}",
+                    "comment_visibility": json.dumps(
+                        {"type": "role", "value": visibility_role}
+                    ),
+                    "worklog": "1m",
+                },
+            )
+            assert not update_result.is_error
+            update_data = json.loads(update_result.content[0].text)
+            assert update_data["operations_failed"] == []
+            assert "fields_updated" in update_data["operations_performed"]
+            assert any(
+                operation.startswith("transitioned_to:")
+                for operation in update_data["operations_performed"]
+            )
+            assert "worklog_added" in update_data["operations_performed"]
+
+            round_trip_result = await call_tool(
+                mcp_client,
+                "jira_get_issue",
+                {
+                    "issue_key": issue_key,
+                    "fields": "summary,status",
+                    "include": "comments,worklogs",
+                },
+            )
+            assert not round_trip_result.is_error
+            round_trip = json.loads(round_trip_result.content[0].text)
+            assert round_trip["key"] == issue_key
+            assert any(
+                comment["body"] == f"Cloud orchestration comment {uid}"
+                for comment in round_trip["comments"]
+            )
+            assert round_trip["worklogs"]
+        finally:
+            await call_tool(
+                mcp_client,
+                "jira_delete_issue",
+                {"issue_key": issue_key},
+            )
+
+    @pytest.mark.anyio
     async def test_jira_assign_issue(
         self,
         mcp_client: Client,
@@ -249,9 +373,9 @@ class TestMCPConfluenceTools:
         cloud_instance: CloudInstanceInfo,
         confluence_fetcher: ConfluenceFetcher,
     ) -> None:
-        raw_page = confluence_fetcher.confluence.get_page_by_id(
-            cloud_instance.test_page_id
-        )
+        adapter = confluence_fetcher._v2_adapter
+        assert adapter is not None
+        raw_page = adapter.get_page(cloud_instance.test_page_id)
         assert isinstance(raw_page, dict)
         links = raw_page["_links"]
         tiny_url = (

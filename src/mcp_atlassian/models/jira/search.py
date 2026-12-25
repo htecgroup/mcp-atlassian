@@ -55,6 +55,7 @@ class JiraSearchResult(ApiModel):
         top_level_names = data.get("names")
         base_url = kwargs.get("base_url")
         if isinstance(issues_data, list):
+            base_url = kwargs.get("base_url")
             for issue_data in issues_data:
                 if issue_data:
                     if top_level_names and isinstance(issue_data, dict):
@@ -65,6 +66,8 @@ class JiraSearchResult(ApiModel):
                             issue_data,
                             base_url=base_url,
                             requested_fields=requested_fields,
+                            allowed_projects=kwargs.get("allowed_projects"),
+                            changelog_field_kinds=kwargs.get("changelog_field_kinds"),
                         )
                     )
 

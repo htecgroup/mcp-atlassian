@@ -37,9 +37,10 @@ def all_tool_schemas() -> dict[str, dict]:
         tools = await main_mcp.list_tools()
         schemas: dict[str, dict] = {}
         for tool_obj in tools:
-            mcp_tool = tool_obj.to_mcp_tool(name=tool_obj.name)
+            name = tool_obj.name
+            mcp_tool = tool_obj.to_mcp_tool(name=name)
             _sanitize_schema_for_compatibility(mcp_tool)
-            schemas[tool_obj.name] = mcp_tool.inputSchema
+            schemas[name] = mcp_tool.inputSchema
         return schemas
 
     try:
@@ -212,6 +213,34 @@ class TestSanitizeSchemaForCompatibility:
         prop = tool.inputSchema["properties"]["flag"]
         assert prop["type"] == "boolean"
         assert "anyOf" not in prop
+
+    def test_flattens_nested_nullable_string(self) -> None:
+        """FastMCP 3 can emit nested nullable unions on Python 3.10."""
+        tool = self._make_tool(
+            {
+                "project_key": {
+                    "anyOf": [
+                        {
+                            "anyOf": [
+                                {"type": "string", "pattern": "^[A-Z][A-Z0-9_]+$"},
+                                {"type": "null"},
+                            ],
+                            "description": "Inner description",
+                        },
+                        {"type": "null"},
+                    ],
+                    "default": None,
+                    "description": "Outer description",
+                }
+            }
+        )
+        _sanitize_schema_for_compatibility(tool)
+        prop = tool.inputSchema["properties"]["project_key"]
+        assert prop["type"] == "string"
+        assert prop["pattern"] == "^[A-Z][A-Z0-9_]+$"
+        assert "anyOf" not in prop
+        assert prop["default"] is None
+        assert prop["description"] == "Outer description"
 
     def test_preserves_non_nullable_property(self) -> None:
         """Properties without ``anyOf`` are untouched."""
