@@ -20,7 +20,7 @@ uv pip install git+https://github.com/htecgroup/mcp-atlassian.git
 
 ```bash
 # Download the wheel from the latest release
-uv pip install htec_mcp_atlassian-1.0.0-py3-none-any.whl
+uv pip install htec_mcp_atlassian-1.1.0-py3-none-any.whl
 ```
 
 ### Option C: Docker
@@ -76,6 +76,8 @@ Add to your Claude Desktop, Cursor, or Kiro MCP configuration:
 | Jira | Cloud | Fully supported |
 | Jira | Server/Data Center | Supported (v8.14+) |
 
+**98 tools total** — see [`docs/tools-reference.mdx`](docs/tools-reference.mdx) for the complete list.
+
 ## Versioning
 
 This package uses its own version scheme independent of upstream:
@@ -83,6 +85,7 @@ This package uses its own version scheme independent of upstream:
 | HTEC Version | Based on Upstream | Notes |
 |--------------|-------------------|-------|
 | `1.0.0` | `v0.22.0+44` | Initial HTEC release |
+| `1.1.0` | `v0.24.11` | Upstream sync: Confluence Cloud REST v2, security fixes |
 
 - **HTEC tags:** `htec-v1.0.0`, `htec-v1.1.0`, etc.
 - **Upstream sync:** Periodic merges from `sooperset/mcp-atlassian` main branch

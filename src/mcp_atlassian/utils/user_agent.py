@@ -12,7 +12,7 @@ def get_default_user_agent() -> str:
     ``User-Agent`` avoids that class of false-positive auth errors.
     """
     try:
-        pkg_version = version("mcp-atlassian")
+        pkg_version = version("htec-mcp-atlassian")
     except PackageNotFoundError:
         pkg_version = "0.0.0"
     return f"mcp-atlassian/{pkg_version}"
