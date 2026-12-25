@@ -16,7 +16,9 @@ dependencies = [
     "python-dotenv>=1.2.2",
     "markdownify>=0.11.6",
     "markdown>=3.7.0",
-    "markdown-to-confluence>=0.6.0,<0.7.0",
+    # 0.6.7 is the first release that no longer depends on orjson, which has
+    # open advisories and no fixed release.
+    "markdown-to-confluence>=0.6.7,<0.7.0",
     "pymdown-extensions>=12.0",
     "pydantic>=2.10.6,<3.0",
     "trio>=0.29.0",
@@ -199,8 +201,4 @@ fallback-version = "0.0.0"
 # Keep the lock past known advisories.
 constraint-dependencies = [
     "filelock>=4.3.3",
-    # orjson has no release free of advisories; 3.12+ adds CVE-2026-111186 on
-    # top of the ones in 3.11.x. Only md2conf.serializer imports it, which this
-    # server does not use. Remove once a fixed orjson is published.
-    "orjson<3.12",
 ]
