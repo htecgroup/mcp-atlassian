@@ -15,7 +15,8 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        # This job pushes the sync branch, so the checkout keeps its credentials.
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4 # zizmor: ignore[artipacked]
         with:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -59,7 +60,7 @@ jobs:
 
       - name: Push sync branch
         if: steps.check.outputs.behind != '0' && steps.conflicts.outputs.conflicts == '0'
-        run: git push -u origin "${{ env.branch }}"
+        run: git push -u origin "$branch"
 
       - name: Create Pull Request
         if: steps.check.outputs.behind != '0' && steps.conflicts.outputs.conflicts == '0'
