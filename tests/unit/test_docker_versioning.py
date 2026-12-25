@@ -16,4 +16,3 @@ def test_dockerfile_injects_version_before_project_install() -> None:
     assert arg_index < copy_index < rewrite_index < install_indices[-1]
     assert 'fallback-version = \\"0.0.0\\"' in lines[rewrite_index]
     assert 'fallback-version = \\"$VERSION\\"' in lines[rewrite_index]
-

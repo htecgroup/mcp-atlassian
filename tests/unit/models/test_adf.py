@@ -959,7 +959,7 @@ class TestMarkdownToAdf:
         assert any(n["type"] == "bulletList" for n in result["content"])
         assert not any(n["type"] == "taskList" for n in result["content"])
 
-    def test_nested_bullet_list(self):
+    def test_nested_dash_bullet_list(self):
         """Indented - items nest as a bulletList inside the parent listItem."""
         md = "- top\n  - nested"
         result = markdown_to_adf(md)
