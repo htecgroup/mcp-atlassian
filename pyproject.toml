@@ -3,7 +3,7 @@ name = "htec-mcp-atlassian"
 version = "1.1.0"
 description = "HTEC Group's MCP server for Atlassian (Jira & Confluence). Fork of mcp-atlassian with enterprise configuration and internal distribution."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 dependencies = [
     "anyio>=4.0.0",
     "atlassian-python-api>=4.0.0,<5.0.0",
@@ -120,6 +120,8 @@ exclude = [
 ]
 line-length = 88
 indent-width = 4
+# Kept at upstream's target so ruff does not rewrite shared code and cause
+# conflicts on every upstream sync; the supported floor is requires-python.
 target-version = "py310"
 
 [tool.ruff.lint]
@@ -141,7 +143,7 @@ skip-magic-trailing-comma = false
 line-ending = "auto"
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.12"
 warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = true
@@ -194,10 +196,9 @@ bump = true
 fallback-version = "0.0.0"
 
 [tool.uv]
-# Keep the lock past known advisories where the newer release dropped
-# Python 3.10, which otherwise holds the whole lock on the old release.
+# Keep the lock past known advisories.
 constraint-dependencies = [
-    "filelock>=4.3.3; python_version >= '3.11'",
+    "filelock>=4.3.3",
     # orjson has no release free of advisories; 3.12+ adds CVE-2026-111186 on
     # top of the ones in 3.11.x. Only md2conf.serializer imports it, which this
     # server does not use. Remove once a fixed orjson is published.

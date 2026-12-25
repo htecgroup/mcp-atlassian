@@ -8,7 +8,7 @@
 
 | Path | Purpose |
 | --- | --- |
-| `src/mcp_atlassian/` | Library source (Python ≥ 3.10) |
+| `src/mcp_atlassian/` | Library source (Python ≥ 3.12) |
 | `  ├─ jira/` | Jira client + mixins (issues, search, SLA, metrics, …) |
 | `  ├─ confluence/` | Confluence client + mixins (pages, search, analytics, …) |
 | `  ├─ models/` | Pydantic v2 data models (`ApiModel` base) |
@@ -62,7 +62,7 @@ uv run pytest --cov=src/mcp_atlassian --cov-report=term-missing  # coverage
 
 ## Code conventions
 
-- **Language**: Python ≥ 3.10
+- **Language**: Python ≥ 3.12
 - **Line length**: 88 characters maximum
 - **Imports**: Absolute imports, sorted by Ruff
 - **Naming**: `snake_case` functions, `PascalCase` classes
